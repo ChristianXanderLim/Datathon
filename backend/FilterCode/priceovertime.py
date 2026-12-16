@@ -22,3 +22,4 @@ def graph(data, town, flattype):
 
     ax.set_title("prices over time")
     ax.set_xlabel("quarter")
+    
