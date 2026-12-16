@@ -10,7 +10,6 @@ def main():
     st.title("renting")
     datarent05, datarent21, meanrent, mrt = setup.setup()
     datarent21 = ma.add_mrt(datarent21, mrt)
-    datarent05, datarent21, meanrent = setup.setup()
     data = datarent21.copy()
     data = area.filtering_by_area(data)
     data = flat.filtering_by_flat(data)

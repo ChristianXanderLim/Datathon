@@ -1,6 +1,8 @@
 import pandas as pd
 import streamlit as st
 
+
+
 def filtering_by_area(data):
     data = data.copy()
     data["town"] = data["town"].str.strip().str.upper()
