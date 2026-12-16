@@ -6,7 +6,7 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 
-st.set_page_config(page_title="Rent", layout="wide")
+st.set_page_config(page_title="Rent.cheap", layout="wide")
 
 @st.cache_data
 def load_data():
