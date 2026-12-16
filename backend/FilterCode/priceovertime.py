@@ -13,5 +13,7 @@ def graph(data, town, flattype):
     data.query[f'town == {town} & flat_type == {flattype}']
     for row in range(len(data)):
         graphdata.append(data.at[row, "median_rent"])
+        years.append(data.at[row, "quuarter"])
     
-    # make the 
+    # make the graph
+    plt.
