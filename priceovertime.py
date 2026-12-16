@@ -1,4 +1,3 @@
-import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import streamlit as st
@@ -28,31 +27,51 @@ def drawgraph(data, town, flattype):
 
     # 
 
-def calculategrowth(data, start, end):
+def growth(data, start, end):
     data = data.copy()
     data["median_rent"] = pd.to_numeric(data["median_rent"], errors="coerce")
-    data = data.dropna(subset=["median_rent"])
-    mp = {}
-    ans = []
-    for i in data.index:
-        town = data.at[i, "town"].strip()
-        flat = data.at[i, "flat_type"]
-        rent = data.at[i, "median_rent"]
-        q = data.at[i, "quarter"]
-        if q == start:
-            mp[(town, flat)] = rent
-    for i in data.index:
-        town = data.at[i, "town"].strip()
-        flat = data.at[i, "flat_type"]
-        rent = data.at[i, "median_rent"]
-        q = data.at[i, "quarter"]
-        if q == end and (town, flat) in mp:
-            old = mp[(town, flat)]
-            diff = rent - old
-            pct = round(diff / old * 100, 2)
-            ans.append([pct, town, flat, old, rent, diff])
-    ans.sort(reverse=True)
-    return pd.DataFrame(ans, columns=[
-        "Growth (%)", "Town", "Flat Type",
-        "Old Rent", "New Rent", "Increase"
-    ])
+    data = data.dropna(subset=["median_rent"]).reset_index(drop=True)
+
+    starting_rents = {}
+
+    for row_index in range(len(data)):
+        if data.loc[row_index, "quarter"] == start:
+            town = data.loc[row_index, "town"].strip()
+            flat_type = data.loc[row_index, "flat_type"]
+            rent = data.loc[row_index, "median_rent"]
+            starting_rents[(town, flat_type)] = rent
+
+    growth_rows = []
+
+    for row_index in range(len(data)):
+        if data.loc[row_index, "quarter"] == end:
+            town = data.loc[row_index, "town"].strip()
+            flat_type = data.loc[row_index, "flat_type"]
+            key = (town, flat_type)
+
+            if key in starting_rents:
+                old_rent = starting_rents[key]
+                new_rent = data.loc[row_index, "median_rent"]
+                rent_increase = new_rent - old_rent
+                growth_percent = round(rent_increase / old_rent * 100, 2)
+                growth_rows.append([
+                    growth_percent,
+                    town,
+                    flat_type,
+                    old_rent,
+                    new_rent,
+                    rent_increase
+                ])
+
+    result = pd.DataFrame(
+        growth_rows,
+        columns=[
+            "Growth (%)",
+            "Town",
+            "Flat Type",
+            "Old Rent",
+            "New Rent",
+            "Increase",
+        ],
+    )
+    return result.sort_values("Growth (%)", ascending=False)
