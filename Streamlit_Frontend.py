@@ -7,7 +7,7 @@ import pandas as pd
 import numpy as np
 
 st.set_page_config(page_title="Rent.cheap", layout="wide")
-
+# todo: fix
 @st.cache_data
 def load_data():
     np.random.seed(42)
@@ -15,7 +15,7 @@ def load_data():
     return pd.DataFrame({
         "Date": np.tile(dates, 3),
         "Region": np.repeat(["North", "South", "West"], 30),
-        "Revenue": np.random.randint(1000, 5000, size=90),
+        "Rent Price": np.random.randint(1000, 5000, size=90),
         "Orders": np.random.randint(10, 80, size=90),
     })
 
