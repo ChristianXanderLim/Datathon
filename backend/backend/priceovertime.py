@@ -3,6 +3,8 @@ import pandas as pd
 import matplotlib as plt
 import streamlit as st
 
+import ../setup
+
 # We r referencing the "/data/MedianRentByTownAndFlatType.csv" dataset [ 2005 - 2026 ]
 # make sure to use this function BEFORE filtering
 def graph(data, town, flattype):
@@ -22,4 +24,8 @@ def graph(data, town, flattype):
 
     ax.set_title("prices over time")
     ax.set_xlabel("quarter")
-    
+    ax.set_ylabel("price")
+
+a, b, c = setup.setup()
+
+graph(a, "ANG MO KIO", "2-RM")
