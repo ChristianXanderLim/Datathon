@@ -1,10 +1,10 @@
 import streamlit as st
 import setup
 
-from backend.FilterCode import filteringbyarea as area
-from backend.FilterCode import filteringbyflat as flat
-from backend.FilterCode import filteringbymedian as median
-from backend.FilterCode import priceovertime as price
+import filteringbyarea as area
+import filteringbyflat as flat
+import filteringbymedian as median
+import priceovertime as price
 
 def main():
     st.title("renting")

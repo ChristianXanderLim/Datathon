@@ -15,8 +15,9 @@ def graph(data, town, flattype):
     # get the data
     data.query(f"town == '{town}' & flat_type == '{flattype}'")
     for row in range(len(data)):
-        graphdata.append(data.at[row, "median_rent"])
-        years.append(data.at[row, "quarter"])
+        if data.at[row, 'town'] == town and data.at[row, 'flat_type'] == flattype:
+            graphdata.append(data.at[row, "median_rent"])
+            years.append(data.at[row, "quarter"])
     
     # draw the graph
     fig, ax = plt.subplots()
@@ -32,4 +33,4 @@ def graph(data, town, flattype):
 
 a, b, c = setup.setup()
 
-graph(a, "ANG MO KIO", "EXEC")
+graph(a, "CHOA CHU KANG", "3-RM")
