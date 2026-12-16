@@ -8,6 +8,3 @@ def setup():
     meanrent = pd.read_csv("/workspaces/Datathon/data/MedianRentByTownAndFlatType.csv")
     return rentbytown05.copy(), rentbytown21.copy(), meanrent.copy()
 
-setup()
-print("helloworld")
-

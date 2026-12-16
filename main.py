@@ -10,6 +10,4 @@ datarent05, datarent21, meanrent = setup.setup()
 # begining of filtering
 ft.filter(datarent05)
 ft.filter(datarent21)
-ft.filter(meanrent)
-
 

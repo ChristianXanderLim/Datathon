@@ -1,4 +1,4 @@
-rent_approval_date,town,block,street_name,flat_type,monthly_rent
+rent_approval_date,town,block,street_name,flat_type,median_rent
 2021-01,ANG MO KIO,105,ANG MO KIO AVE 4,4-ROOM,2000
 2021-01,ANG MO KIO,107,ANG MO KIO AVE 4,3-ROOM,1750
 2021-01,ANG MO KIO,108,ANG MO KIO AVE 4,3-ROOM,1750
