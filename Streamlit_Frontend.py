@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 
 st.set_page_config(page_title="rentinglytics.com", layout="wide")
-# todo: fix
+
 @st.cache_data
 def load_data():
     np.random.seed(42)
@@ -30,12 +30,12 @@ filtered_df = df[
     (df["Region"].isin(selected_regions)) & 
     (df["Rent Price"] >= min_revenue)
 ]
-st.title(" Nationwide Rent Prices")
+st.title("Nationwide Rent Prices")
 
 
 st.divider()
 
-# 6. Tabs for Visuals & Raw Data
+# tabs for Visuals & Raw Data
 tab1, tab2 = st.tabs([" Rental Trends", " Data Explorer"])
 
 
