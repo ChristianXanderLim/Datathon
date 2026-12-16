@@ -12,14 +12,13 @@ def graph(data, town, flattype):
     graphdata = []
     years = []
     
-    # get the data
+    # query for data
     data.query(f"town == '{town}' & flat_type == '{flattype}'")
     for row in range(len(data)):
         if data.at[row, 'town'] == town and data.at[row, 'flat_type'] == flattype:
             graphdata.append(data.at[row, "median_rent"])
             years.append(data.at[row, "quarter"])
-    
-    # draw the graph
+    # Line Graph drawing
     fig, ax = plt.subplots()
     ax.plot(years, graphdata)
 
@@ -27,10 +26,6 @@ def graph(data, town, flattype):
     ax.set_xlabel("quarter")
     ax.set_ylabel("price")
 
-    print(graphdata, years)
-
     plt.show()
 
-a, b, c = setup.setup()
 
-graph(a, "BEDOK", "4-RM")

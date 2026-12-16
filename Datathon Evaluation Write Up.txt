@@ -1,1 +1,2 @@
 Challenges Faced: 
+Purifying data sources for more precise readings
