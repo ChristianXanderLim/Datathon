@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 import streamlit as st
 
 import setup
-import filtering as ft
+import  filteringbymedian as ft
 
 datarent05, datarent21, meanrent = setup.setup()
 # begining of filtering
