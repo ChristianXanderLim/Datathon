@@ -33,4 +33,4 @@ def graph(data, town, flattype):
 
 a, b, c = setup.setup()
 
-graph(a, "CHOA CHU KANG", "3-RM")
+graph(a, "BEDOK", "4-RM")
