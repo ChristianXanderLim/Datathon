@@ -1,2 +1,8 @@
 Challenges Faced: 
-Purifying data sources for more precise readings
+
+1. Purifying data sources to gather more accurate and relevant data
+2. Maintaining focus on the task at hand
+3. Manually specifying and understanding what the task requires us to do
+4. Searching appropriate sources in order to correct errors and flaws in the code
+5. Communicating with teamates in a disruptive enviroment
+6. Data sets being different formats requiring specialised scripts to make them compatible for purification

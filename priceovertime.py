@@ -20,7 +20,7 @@ def graph(data, town, flattype):
             years.append(data.at[row, "quarter"])
     # Line Graph drawing
     fig, ax = plt.subplots()
-    ax.plot(years, graphdata)
+    ax.plot(years, graphdata, color="black", marker = "o")
 
     ax.set_title("prices over time")
     ax.set_xlabel("quarter")
