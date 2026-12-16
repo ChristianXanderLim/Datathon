@@ -1,13 +1,17 @@
-import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
 import streamlit as st
-
 import setup
-import  filteringbymedian as ft
 
-datarent05, datarent21, meanrent = setup.setup()
-# begining of filtering
-ft.filter(datarent05)
-ft.filter(datarent21)
+from backend.FilterCode import filteringbyarea as area
+from backend.FilterCode import filteringbyflat as flat
+from backend.FilterCode import filteringbymedian as median
+from backend.FilterCode import priceovertime as price
 
+def main():
+    st.title("renting")
+    datarent05, datarent21, meanrent = setup.setup()
+    data = datarent21.copy()
+    data = area.filtering_by_area(data)
+    data = flat.filtering_by_flat(data)
+    data = median.filter(data)
+if __name__ == "__main__":
+    main()
