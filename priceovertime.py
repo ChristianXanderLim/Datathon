@@ -26,6 +26,6 @@ def graph(data, town, flattype):
     ax.set_xlabel("quarter")
     ax.set_ylabel("price")
 
-    plt.show()
+    st.pyplot(fig)
 
 

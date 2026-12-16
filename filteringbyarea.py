@@ -1,7 +1,7 @@
 import pandas as pd
 import streamlit as st
 
-
+areas = ['ANG MO KIO', 'BEDOK', 'BISHAN', 'BUKIT BATOK', 'BUKIT MERAH', 'BUKIT PANJANG', 'BUKIT TIMAH', 'CENTRAL', 'CHOA CHU KANG', 'CLEMENTI', 'GEYLANG']
 
 def filtering_by_area(data):
     data = data.copy()

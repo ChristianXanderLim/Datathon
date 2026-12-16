@@ -1,12 +1,8 @@
-
-
-# Guys dont touch this file yet ok ill go do it -Christian
-
 import streamlit as st
 import pandas as pd
 import numpy as np
 
-st.set_page_config(page_title="Rent.cheap", layout="wide")
+st.set_page_config(page_title="rentinglytics.com", layout="wide")
 # todo: fix
 @st.cache_data
 def load_data():
@@ -32,7 +28,7 @@ min_revenue = st.sidebar.slider("Minimum Rent", 1000, 5000, 1500)
 # Filter
 filtered_df = df[
     (df["Region"].isin(selected_regions)) & 
-    (df["Revenue"] >= min_revenue)
+    (df["Rent Price"] >= min_revenue)
 ]
 st.title(" Nationwide Rent Prices")
 
