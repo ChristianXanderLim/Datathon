@@ -83,11 +83,8 @@ def main():
     flat_types = ["All flat types"] + sorted(rent_data["flat_type"].dropna().unique())
 
     st.title("Singapore HDB Rental Market")
-    st.caption("Quarterly rent trends, market growth, and approved rental records.")
-    st.divider()
 
     st.sidebar.markdown("## Dashboard filters")
-    st.sidebar.caption("Choose a market and comparison period.")
     selected_town = st.sidebar.selectbox("Town", towns)
     selected_flat = st.sidebar.selectbox("Flat type", flat_types)
 
@@ -107,7 +104,6 @@ def main():
     )
 
     if quarters.index(start_quarter) >= quarters.index(end_quarter):
-        st.sidebar.error("Choose an ending quarter after the starting quarter.")
         st.stop()
 
     rent_data = rent_data.dropna(subset=["median_rent"])
@@ -129,19 +125,18 @@ def main():
 
     st.subheader("Market overview")
     st.caption(
-        f"Market comparison: **{start_quarter}** to **{end_quarter}**"
-        f" · Showing **{selected_town}** · **{selected_flat}**"
+        f"Comparing: **{start_quarter}** to **{end_quarter}**"
+        f"Showing **{selected_town}** · **{selected_flat}**"
     )
 
     rent_column, growth_column, market_column, records_column = st.columns(4)
     rent_column.metric(
-        f"Median rent · {end_quarter}",
+        f"Median rent: {end_quarter}",
         "—" if pd.isna(median_rent) else f"S${median_rent:,.0f}",
     )
     growth_column.metric(
         "Typical rent change",
         "—" if pd.isna(median_growth) else f"{median_growth:+.2f}%",
-        help="Median percentage change across matching town and flat-type pairs.",
     )
     market_column.metric("Markets compared", f"{len(growth_data):,}")
     records_column.metric("Approved records", f"{len(filtered_records):,}")
@@ -155,10 +150,6 @@ def main():
 
         with chart_column:
             st.subheader("Rent trend")
-            st.caption(
-                "Average of available town and flat-type median rents. "
-                "Showing the latest five years through the selected quarter."
-            )
             chart_data = filtered_rents[
                 filtered_rents["quarter"] <= end_quarter
             ]
@@ -169,7 +160,7 @@ def main():
             )
 
             if chart_data.empty:
-                st.info("There is no rent history for these filters.")
+                st.info("Not available.")
             else:
                 st.line_chart(
                     chart_data,
@@ -183,15 +174,12 @@ def main():
             st.subheader("Largest rent increases")
             st.caption(f"From {start_quarter} to {end_quarter}")
             if growth_data.empty:
-                st.info("No matching rent data for this comparison.")
+                st.info("Not available.")
             else:
                 show_growth_table(growth_data.head(5))
 
     with growth_tab:
         st.subheader("Rental growth by town and flat type")
-        st.caption(
-            "Compare median rent for each matching market across the selected quarters."
-        )
         if growth_data.empty:
             st.info("No matching rent data for this comparison.")
         else:
@@ -199,9 +187,6 @@ def main():
 
     with records_tab:
         st.subheader("Approved rental transactions")
-        st.caption(
-            "Browse recent HDB rental approvals matching your selected market."
-        )
         months = sorted(
             filtered_records["rent_approval_date"].dropna().unique(),
             reverse=True,
@@ -226,8 +211,7 @@ def main():
             "rent_approval_date", ascending=False
         )
         st.caption(
-            f"{len(filtered_records):,} matching records · "
-            f"Showing up to 500 most recent"
+            f"{len(filtered_records):,} available flats"
         )
         records_to_show = filtered_records.head(500).rename(
             columns={
@@ -248,8 +232,8 @@ def main():
                 "Monthly rent": st.column_config.NumberColumn(
                     "Monthly rent", format="S$%.0f"
                 ),
-                "MRT stations in town": st.column_config.NumberColumn(
-                    "MRT stations in town", format="%d"
+                "MRT stations": st.column_config.NumberColumn(
+                    "MRT stations", format="%d"
                 ),
             },
         )
