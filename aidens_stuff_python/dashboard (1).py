@@ -1,6 +1,6 @@
 import streamlit as st
 from rental_data import load, stations
-from rental_analysis import select_rows, growth, best, match_counts
+import rental_analysis as ra
 from amenities import nearby
 from convert_geo import data
 
@@ -21,7 +21,7 @@ for file in sorted(data.glob("*")):
 
 try:
     rent, median, mrt, cols, notes = get_data(versions)
-except (OSError, ValueError) as error:
+except (OSError, ValueError, KeyError) as error:
     st.error(str(error))
     st.stop()
 st.title("Singapore HDB rentals")
@@ -31,46 +31,51 @@ if notes:
         for note in notes:
             st.write(note)
 
-towns = st.sidebar.multiselect("Towns", sorted(rent["town"].unique()))
-types = sorted(rent["flat_type"].unique())
-flat = st.sidebar.selectbox("Flat type", ["All"] + types)
+with st.sidebar:
+    towns = st.multiselect("Towns", sorted(rent["town"].unique()))
+    types = sorted(rent["flat_type"].unique())
+    flat = st.selectbox("Flat type", ["All"] + types)
 
-# only show quarters in both files
-quarters = sorted(set(rent["quarter"]) & set(median["quarter"]))
+    # only show quarters in both files
+    quarters = sorted(set(rent["quarter"]) & set(median["quarter"]))
 
-if len(quarters) < 2:
-    st.error("Need at least two quarters in both datasets.")
-    st.stop()
+    if len(quarters) < 2:
+        st.error("Need at least two quarters in both datasets.")
+        st.stop()
 
-i = max(0, len(quarters) - 5)
-start, end = st.sidebar.select_slider("Quarters", quarters, value=(quarters[i], quarters[-1]))
-budget = st.sidebar.number_input("Monthly budget (S$)", 0, 20000, 3200, 100)
+    i = max(0, len(quarters) - 5)
+    start, end = st.select_slider("Quarters", quarters, value=(quarters[i], quarters[-1]))
+    budget = st.number_input("Monthly budget (S$)", 0, 20000, 3200, 100)
 
-rent = select_rows(rent, towns, flat, start, end)
-median = select_rows(median, towns, flat, start, end)
+    rent = ra.select_rows(rent, towns, flat, start, end)
+    median = ra.select_rows(median, towns, flat, start, end)
 
-coverage = match_counts(rent, cols)
-rent["MRT"] = rent["town"].map(stations(mrt, end))
-k = st.sidebar.number_input("Minimum MRT stations in town", 0, 50, 0)
-if k > 0:
-    rent = rent[rent["MRT"] >= k]
+    coverage = []
+    for col in cols:
+        cnt = rent[col].count()
+        coverage.append({"Measure":col, "Matched":cnt, "Unmatched":len(rent)-cnt})
 
-if "age" in rent and st.sidebar.checkbox("Filter by block age"):
-    age = st.sidebar.slider("Maximum age", 0, 100, 30)
-    rent = rent[rent["age"] <= age]
-
-for col in cols:
-    if col == "park_pct":
-        k = st.sidebar.slider("Minimum park area within 1 km (%)", 0, 100, 0)
-    else:
-        name, radius = col.rsplit("_", 1)
-        label = name.replace("_", " ") + " within " + radius
-        k = st.sidebar.number_input("Minimum " + label, min_value=0)
+    rent["MRT"] = rent["town"].map(stations(mrt, end))
+    k = st.number_input("Minimum MRT stations in town", 0, 50, 0)
     if k > 0:
-        rent = rent[rent[col] >= k]
+        rent = rent[rent["MRT"] >= k]
 
-if len(cols) == 0:
-    st.sidebar.info("Nearby filters need block_coords.csv and location data.")
+    if "age" in rent and st.checkbox("Filter by block age"):
+        age = st.slider("Maximum age", 0, 100, 30)
+        rent = rent[rent["age"] <= age]
+
+    for col in cols:
+        if col == "park_pct":
+            k = st.slider("Minimum park area within 1 km (%)", 0, 100, 0)
+        else:
+            name, radius = col.rsplit("_", 1)
+            label = name.replace("_", " ") + " within " + radius
+            k = st.number_input("Minimum " + label, min_value=0)
+        if k > 0:
+            rent = rent[rent[col] >= k]
+
+    if len(cols) == 0:
+        st.info("Nearby filters need block_coords.csv and location data.")
 
 value, trends, places, records = st.tabs(["Best value", "Growth", "Amenities", "Records"])
 
@@ -78,7 +83,7 @@ with value:
     st.subheader("Which towns fit your budget?")
     st.caption(f"{end} · Whole flats · S${budget:,} a month")
     last = rent[rent["quarter"] == end]
-    shortlist = best(last, budget)
+    shortlist = ra.best(last, budget)
     if shortlist.empty:
         st.info("No matching town and flat type has a median within budget.")
     else:
@@ -87,7 +92,7 @@ with value:
 
 with trends:
     st.caption("Official medians use only the town, flat type and quarter filters.")
-    changes = growth(median, start, end)
+    changes = ra.growth(median, start, end)
     if start == end:
         st.info("Select two different quarters to compare rent changes.")
     elif changes.empty:

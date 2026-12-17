@@ -26,30 +26,12 @@ def fix_address(df):
         df[col] = df[col].str.upper().str.strip()
         df[col] = df[col].str.replace(r"\s+", " ", regex=True)
 
-def fix_rent(df):
-    df["flat_type"] = df["flat_type"].str.upper().str.strip()
-    df["flat_type"] = df["flat_type"].str.replace("-ROOM", "-RM")
-    df["flat_type"] = df["flat_type"].replace("EXECUTIVE", "EXEC")
-    df["rent"] = pd.to_numeric(df["rent"], errors="coerce")
-    df = df.dropna(subset=["town", "flat_type"])
-    return df[df["rent"] > 0].copy()
-
 def optional_csv(name, notes):
     try:
         return read(name)
     except (ValueError, OSError) as error:
         notes.append(f"Skipped {name}.csv ({error})")
         return None
-
-def required(name, cols):
-    df = read(name)
-    if df is None:
-        raise FileNotFoundError(f"Missing data/{name}.csv")
-    for col in cols:
-        if col not in df:
-            raise ValueError(f"{name}.csv is missing {col}")
-    df["town"] = df["town"].str.upper().str.strip()
-    return df
 
 def add_age(rent, notes):
     hdb = optional_csv("HDBPropertyInformation", notes)
@@ -81,13 +63,25 @@ def add_age(rent, notes):
 def load(notes=None):
     if notes is None:
         notes = []
-    cols = ["town", "flat_type", "rent"]
-    rent = required("RentingOutofFlatsfromJan2021", cols + key + ["month"])
-    median = required("MedianRentByTownAndFlatType", cols + ["quarter"])
-    mrt = required("mrt_stations", ["town", "type", "opened", "station"])
+    rent = read("RentingOutofFlatsfromJan2021")
+    median = read("MedianRentByTownAndFlatType")
+    mrt = read("mrt_stations")
 
-    rent = fix_rent(rent)
-    median = fix_rent(median)
+    if rent is None or median is None or mrt is None:
+        raise ValueError("Check data/ for both HDB rent files and mrt_stations.csv")
+
+    for df in [rent,median,mrt]:
+        df["town"] = df["town"].str.upper().str.strip()
+
+    for df in [rent,median]:
+        flat = df["flat_type"].str.strip().str.upper()
+        flat = flat.str.replace("-ROOM","-RM")
+        df["flat_type"] = flat.replace("EXECUTIVE","EXEC")
+        df["rent"] = pd.to_numeric(df["rent"],errors="coerce")
+        df.dropna(subset=["town","flat_type","rent"],inplace=True)
+
+    rent = rent[rent["rent"]>0].copy()
+    median = median[median["rent"]>0].copy()
     fix_address(rent)
     date = pd.to_datetime(rent["month"], format="%Y-%m", errors="coerce")
     bad = date.isna().sum()

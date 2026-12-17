@@ -13,13 +13,6 @@ def sg_coords(df):
     df = df[df["longitude"].between(103, 105)]
     return df.copy()
 
-def count_sites(blocks, places, dist):
-    a = np.radians(places[coords].to_numpy())
-    b = np.radians(blocks[coords].to_numpy())
-    tree = BallTree(a, metric="haversine")
-
-    return tree.query_radius(b, r=dist / 6371000, count_only=True)
-
 def park_pct(blocks, file):
     from pyproj import Transformer
     from shapely.geometry import Point, shape
@@ -67,26 +60,6 @@ def load_blocks(notes):
 
     return blocks
 
-def load_sites(name, notes):
-    df = optional_csv(name, notes)
-    if df is None and name == "sports":
-        df = optional_csv("SportFacilities", notes)
-    if df is None and name == "schools":
-        df = optional_csv("Generalinformationofschools", notes)
-    if df is None:
-        return None
-
-    if "latitude" not in df or "longitude" not in df:
-        notes.append(f"{name} needs latitude and longitude.")
-        return None
-
-    # same sports centre, multiple courts
-    sites = sg_coords(df).drop_duplicates(coords)
-    if sites.empty:
-        notes.append("No valid coordinates for " + name)
-        return None
-    return sites
-
 def add_parks(blocks, cols, notes):
     file = data / "parks.geojson"
     if not file.exists():
@@ -118,16 +91,35 @@ def nearby(rent, notes=None):
 
     cols = []
     missing = []
-    radius = {"bus_stops": 500, "sports": 1000, "hawkers": 1000,
-              "schools": 1000, "supermarkets": 1000, "mrt": 1000}
-    for name, dist in radius.items():
-        sites = load_sites(name, notes)
-        if sites is None:
+    b = np.radians(blocks[coords].values)
+    for name in ["bus_stops","sports","hawkers","schools","supermarkets","mrt"]:
+        df = optional_csv(name,notes)
+        if df is None and name=="sports":
+            df = optional_csv("SportFacilities",notes)
+        if df is None and name=="schools":
+            df = optional_csv("Generalinformationofschools",notes)
+        if df is None:
             missing.append(name)
             continue
 
-        col = name + "_" + str(dist) + "m"
-        blocks[col] = count_sites(blocks, sites, dist)
+        if "latitude" not in df or "longitude" not in df:
+            notes.append(name+" needs latitude and longitude")
+            continue
+
+        df = sg_coords(df).drop_duplicates(coords)
+        if df.empty:
+            missing.append(name)
+            continue
+
+        # bus stops 500m, everything else 1km
+        dist = 1000
+        if name=="bus_stops":
+            dist = 500
+
+        a = np.radians(df[coords].values)
+        tree = BallTree(a,metric="haversine")
+        col = name+"_"+str(dist)+"m"
+        blocks[col] = tree.query_radius(b,r=dist/6371000,count_only=True)
         cols.append(col)
 
     if missing:
