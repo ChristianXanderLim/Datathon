@@ -12,6 +12,116 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+st.markdown(
+    """
+    <style>
+    :root {
+        --immersive-black: #070907;
+        --immersive-olive: #26351d;
+        --immersive-green: #5f6b46;
+        --immersive-cream: #eee5c8;
+    }
+
+    html,
+    body,
+    [data-testid="stApp"],
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"] {
+        background: linear-gradient(
+            180deg,
+            var(--immersive-black) 0%,
+            #0d110d 22%,
+            var(--immersive-olive) 48%,
+            var(--immersive-green) 68%,
+            #b7b58e 84%,
+            var(--immersive-cream) 100%
+        ) fixed !important;
+    }
+
+    [data-testid="stHeader"] {
+        background: transparent;
+    }
+
+    [data-testid="stSidebar"] {
+        background: rgba(7, 9, 7, 0.88);
+        border-right: 1px solid rgba(238, 229, 200, 0.12);
+        backdrop-filter: blur(18px);
+    }
+
+    [data-testid="stSidebarContent"] {
+        background: transparent;
+    }
+
+    [data-testid="stMainBlockContainer"] {
+        max-width: 88rem;
+        padding-top: 2.5rem;
+        padding-bottom: 4rem;
+    }
+
+    [data-testid="stMetric"],
+    [data-testid="stDataFrame"],
+    [data-testid="stTable"],
+    [data-testid="stExpander"] {
+        background: rgba(7, 9, 7, 0.72);
+        border: 1px solid rgba(238, 229, 200, 0.14);
+        border-radius: 18px;
+        box-shadow: 0 18px 45px rgba(7, 9, 7, 0.18);
+        backdrop-filter: blur(16px);
+    }
+
+    [data-testid="stMetric"] {
+        padding: 1rem 1.1rem;
+    }
+
+    [data-testid="stTabs"] {
+        background: rgba(7, 9, 7, 0.68);
+        border: 1px solid rgba(238, 229, 200, 0.12);
+        border-radius: 18px;
+        padding: 0.5rem 1rem 1rem;
+        box-shadow: 0 18px 45px rgba(7, 9, 7, 0.16);
+        backdrop-filter: blur(16px);
+    }
+
+    [data-testid="stTabs"] [role="tablist"] {
+        border-bottom: 1px solid rgba(238, 229, 200, 0.14);
+    }
+
+    [data-testid="stMarkdownContainer"] h1,
+    [data-testid="stMarkdownContainer"] h2,
+    [data-testid="stMarkdownContainer"] h3,
+    [data-testid="stMetricLabel"],
+    [data-testid="stMetricValue"],
+    [data-testid="stMetricDelta"] {
+        color: var(--immersive-cream) !important;
+    }
+
+    [data-testid="stMarkdownContainer"] p,
+    [data-testid="stMarkdownContainer"] caption,
+    [data-testid="stWidgetLabel"],
+    [data-testid="stCaptionContainer"] {
+        color: rgba(238, 229, 200, 0.82) !important;
+    }
+
+    [data-baseweb="tab"] {
+        color: rgba(238, 229, 200, 0.72);
+    }
+
+    [data-baseweb="tab"][aria-selected="true"] {
+        color: var(--immersive-cream);
+        border-bottom-color: #c6a15b;
+    }
+
+    [data-testid="stSelectbox"] > div,
+    [data-testid="stMultiSelect"] > div,
+    [data-testid="stTextInput"] > div {
+        background: rgba(238, 229, 200, 0.08);
+        border-radius: 10px;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 
 @st.cache_data
 def load_data():
