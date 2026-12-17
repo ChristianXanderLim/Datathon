@@ -1,13 +1,17 @@
+from html import escape
+from urllib.parse import quote
+
 import pandas as pd
 import streamlit as st
 
+from filteringbyarea import areas
 import mrtanalysis as ma
 import priceovertime as price
 import setup
 
 
 st.set_page_config(
-    page_title="Singapore Rental Market Monitor",
+    page_title="Rentalytics",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -16,10 +20,9 @@ st.markdown(
     """
     <style>
     :root {
-        --immersive-black: #070907;
-        --immersive-olive: #26351d;
-        --immersive-green: #5f6b46;
-        --immersive-cream: #eee5c8;
+        --immersive-black: #090909;
+        --immersive-gray: #5b5b58;
+        --immersive-white: #f4f1e8;
     }
 
     html,
@@ -29,13 +32,260 @@ st.markdown(
     [data-testid="stMain"] {
         background: linear-gradient(
             180deg,
-            var(--immersive-black) 0%,
-            #0d110d 22%,
-            var(--immersive-olive) 48%,
-            var(--immersive-green) 68%,
-            #b7b58e 84%,
-            var(--immersive-cream) 100%
+            #f2f0e8 0%,
+            #d9d8d1 18%,
+            #aaa9a3 38%,
+            #555552 62%,
+            #1b1b1a 82%,
+            var(--immersive-black) 100%
         ) fixed !important;
+    }
+
+    .hdb-report {
+        position: relative;
+        min-height: calc(100vh - 3rem);
+        margin: -2.5rem -4vw 5rem;
+        overflow: hidden;
+        border-radius: 0 0 32px 32px;
+        background:
+            linear-gradient(90deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.34) 48%, rgba(0, 0, 0, 0.05) 75%),
+            linear-gradient(180deg, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.02) 48%, rgba(0, 0, 0, 0.72) 100%),
+            var(--hero-image);
+        background-position: center 58%;
+        background-size: cover;
+        box-shadow: 0 24px 70px rgba(7, 9, 7, 0.28);
+        isolation: isolate;
+    }
+
+    .hdb-preload {
+        position: absolute;
+        top: -1px;
+        left: -1px;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .hdb-preload img {
+        width: 1px;
+        height: 1px;
+    }
+
+    .hdb-report::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.05) 62%, rgba(0, 0, 0, 0.30) 100%);
+    }
+
+    .hdb-report::after {
+        content: "";
+        position: absolute;
+        left: -5%;
+        right: -5%;
+        bottom: -1px;
+        height: 18%;
+        z-index: 0;
+        background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.48));
+        pointer-events: none;
+    }
+
+    .hdb-header {
+        position: absolute;
+        top: 2rem;
+        left: 4vw;
+        right: 4vw;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(238, 229, 200, 0.40);
+        color: #f4efdc;
+        font-size: 0.72rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+    }
+
+    .hdb-header strong {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1.25rem;
+        letter-spacing: 0.02em;
+        text-transform: none;
+    }
+
+    .hdb-copy {
+        position: absolute;
+        left: 7vw;
+        bottom: 9%;
+        max-width: 760px;
+        color: #f4efdc;
+        text-shadow: 0 4px 28px rgba(7, 9, 7, 0.48);
+        z-index: 2;
+    }
+
+    .hdb-kicker {
+        margin-bottom: 1.1rem;
+        color: #e5e1d5;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+    }
+
+    .hdb-copy h1 {
+        max-width: 720px;
+        margin: 0;
+        color: #f8f3df;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(3.4rem, 7vw, 7.2rem);
+        font-weight: 500;
+        line-height: 0.88;
+        letter-spacing: -0.055em;
+    }
+
+    .hdb-deck {
+        max-width: 520px;
+        margin-top: 1.5rem;
+        color: rgba(248, 243, 223, 0.82);
+        font-size: clamp(1rem, 1.4vw, 1.22rem);
+        line-height: 1.55;
+    }
+
+    .hdb-attribution {
+        margin-top: 1.5rem;
+        color: rgba(248, 243, 223, 0.72);
+        font-size: 0.72rem;
+        letter-spacing: 0.04em;
+    }
+
+    .hdb-attribution a {
+        color: inherit;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .hdb-towers {
+        display: none;
+    }
+
+    .hdb-block {
+        position: absolute;
+        bottom: 0;
+        width: 28%;
+        border: 1px solid rgba(238, 229, 200, 0.16);
+        background:
+            repeating-linear-gradient(180deg,
+                rgba(238, 229, 200, 0.16) 0 3px,
+                transparent 3px 32px),
+            linear-gradient(135deg, rgba(39, 52, 33, 0.94), rgba(143, 149, 112, 0.86));
+        box-shadow: inset 8px 0 18px rgba(238, 229, 200, 0.05);
+    }
+
+    .hdb-block::before {
+        content: "";
+        position: absolute;
+        inset: 18px 10%;
+        background: repeating-linear-gradient(90deg,
+            rgba(238, 229, 200, 0.34) 0 8px,
+            transparent 8px 34px);
+        opacity: 0.54;
+    }
+
+    .hdb-block.one {
+        left: 4%;
+        height: 58%;
+    }
+
+    .hdb-block.two {
+        left: 35%;
+        height: 82%;
+        width: 34%;
+    }
+
+    .hdb-block.three {
+        right: 0;
+        height: 48%;
+    }
+
+    .hdb-scroll {
+        position: absolute;
+        right: 4vw;
+        bottom: 2rem;
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        color: rgba(248, 243, 223, 0.78);
+        font-size: 0.68rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+    }
+
+    .hdb-scroll::before {
+        content: "";
+        width: 52px;
+        height: 1px;
+        background: rgba(248, 243, 223, 0.68);
+    }
+
+    .st-key-overview-section,
+    .st-key-growth-section,
+    .st-key-transactions-section {
+        min-height: 100vh;
+        margin: 0 -1rem 5rem;
+        padding: clamp(2rem, 6vh, 5rem) clamp(1.25rem, 3vw, 3rem);
+        border: 1px solid rgba(244, 241, 232, 0.13);
+        border-radius: 24px;
+        background: linear-gradient(
+            145deg,
+            rgba(18, 18, 18, 0.82),
+            rgba(45, 45, 43, 0.56)
+        );
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+        backdrop-filter: blur(14px);
+    }
+
+    .st-key-overview-section {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .st-key-growth-section,
+    .st-key-transactions-section {
+        display: flex;
+        flex-direction: column;
+    }
+
+    @media (max-width: 800px) {
+        .hdb-report {
+            min-height: 88vh;
+            margin-left: -1rem;
+            margin-right: -1rem;
+        }
+
+        .hdb-copy {
+            left: 6vw;
+            right: 6vw;
+            bottom: 14%;
+        }
+
+        .hdb-copy h1 {
+            font-size: clamp(3.2rem, 15vw, 5.2rem);
+        }
+
+        .hdb-towers {
+            right: -12%;
+            bottom: 8%;
+            width: 78vw;
+            opacity: 0.48;
+        }
+
+        .hdb-header span:last-child {
+            display: none;
+        }
     }
 
     [data-testid="stHeader"] {
@@ -73,26 +323,13 @@ st.markdown(
         padding: 1rem 1.1rem;
     }
 
-    [data-testid="stTabs"] {
-        background: rgba(7, 9, 7, 0.68);
-        border: 1px solid rgba(238, 229, 200, 0.12);
-        border-radius: 18px;
-        padding: 0.5rem 1rem 1rem;
-        box-shadow: 0 18px 45px rgba(7, 9, 7, 0.16);
-        backdrop-filter: blur(16px);
-    }
-
-    [data-testid="stTabs"] [role="tablist"] {
-        border-bottom: 1px solid rgba(238, 229, 200, 0.14);
-    }
-
     [data-testid="stMarkdownContainer"] h1,
     [data-testid="stMarkdownContainer"] h2,
     [data-testid="stMarkdownContainer"] h3,
     [data-testid="stMetricLabel"],
     [data-testid="stMetricValue"],
     [data-testid="stMetricDelta"] {
-        color: var(--immersive-cream) !important;
+        color: var(--immersive-white) !important;
     }
 
     [data-testid="stMarkdownContainer"] p,
@@ -100,15 +337,6 @@ st.markdown(
     [data-testid="stWidgetLabel"],
     [data-testid="stCaptionContainer"] {
         color: rgba(238, 229, 200, 0.82) !important;
-    }
-
-    [data-baseweb="tab"] {
-        color: rgba(238, 229, 200, 0.72);
-    }
-
-    [data-baseweb="tab"][aria-selected="true"] {
-        color: var(--immersive-cream);
-        border-bottom-color: #c6a15b;
     }
 
     [data-testid="stSelectbox"] > div,
@@ -148,6 +376,105 @@ def load_data():
     rental_records["mrt_count"] = rental_records["mrt_count"].fillna(0).astype(int)
 
     return rent_data, rental_records
+
+
+NEIGHBORHOOD_IMAGES = {
+    "ANG MO KIO": "Ang Mo Kio Avenue 8.jpg",
+    "BEDOK": "North-eastern shore of Bedok Reservoir.jpg",
+    "BISHAN": "Bishan HDB apartment block 501.jpg",
+    "BUKIT BATOK": "Little Guilin.jpg",
+    "BUKIT MERAH": "Singapore Harbourfront 2010.JPG",
+    "BUKIT PANJANG": (
+        "Junction of Bukit Panjang Road and Bukit Panjang Ring Road near "
+        "Bukit Panjang Plaza, Singapore - 20130223.jpg"
+    ),
+    "BUKIT TIMAH": "国家初级学院.JPG",
+    "CENTRAL": "Marina Bay Singapore-3499.jpg",
+    "CHOA CHU KANG": "Choa Chu Kang, Singapore - 1996.jpg",
+    "CLEMENTI": "Clementi HDB 2.JPG",
+    "GEYLANG": "Geylang-Road-By-Night-2008.jpg",
+    "HOUGANG": "Hougang Central, Oct 06.JPG",
+    "JURONG EAST": "Chinese Garden.JPG",
+    "JURONG WEST": "HDB flats in Jurong West Central 2025.JPG",
+    "KALLANG/WHAMPOA": "Tanjong Rhu Suspension Bridge.jpg",
+    "LIM CHU KANG": "Koon Lee Nursery, Lim Chu Kang Road.jpg",
+    "MARINE PARADE": "Marine Parade Promeanade 2.JPG",
+    "PASIR RIS": "Pasir Ris HDB 8.JPG",
+    "PUNGGOL": "Punggol Town Centre.jpg",
+    "QUEENSTOWN": "Block 45 Stirling Road, Singapore.jpg",
+    "SEMBAWANG": "HDB flats along Sembawang Drive.jpg",
+    "SENGKANG": "Compassvale Court, Sep 06.JPG",
+    "SERANGOON": "Serangoon North HDB.JPG",
+    "TAMPINES": "Tampines Boulevard Park.jpg",
+    "TOA PAYOH": "Toa Payoh Mall 10.JPG",
+    "WOODLANDS": "TE2 Woodlands MRT Exit 6 20201118 121225.jpg",
+    "YISHUN": "KhatibHDB.JPG",
+}
+
+
+@st.fragment(run_every="5s")
+def render_neighborhood_carousel():
+    if "neighborhood_index" not in st.session_state:
+        st.session_state.neighborhood_index = 0
+
+    index = st.session_state.neighborhood_index
+    area = areas[index]
+    image_name = NEIGHBORHOOD_IMAGES[area]
+    image_url = (
+        "https://commons.wikimedia.org/wiki/Special:FilePath/"
+        f"{quote(image_name)}?width=1800"
+    )
+    preload_urls = [
+        "https://commons.wikimedia.org/wiki/Special:FilePath/"
+        f"{quote(NEIGHBORHOOD_IMAGES[areas[(index + offset) % len(areas)]])}"
+        "?width=1800"
+        for offset in (1, 2)
+    ]
+    source_url = (
+        "https://commons.wikimedia.org/wiki/File:"
+        f"{quote(image_name.replace(' ', '_'))}"
+    )
+    display_area = area.title().replace("/", " / ")
+
+    with st.container(key="neighborhood-carousel"):
+        preload_images = "".join(
+            f'<img src="{escape(url, quote=True)}" alt="" loading="eager" '
+            'fetchpriority="low">'
+            for url in preload_urls
+        )
+        st.markdown(
+            f'<div class="hdb-preload" aria-hidden="true">{preload_images}</div>',
+            unsafe_allow_html=True,
+        )
+
+        st.markdown(
+            f"""
+            <section class="hdb-report" aria-label="{escape(display_area)} neighbourhood report"
+                     style="--hero-image: url(&quot;{escape(image_url, quote=True)}&quot;)">
+                <header class="hdb-header">
+                    <strong>Urban Housing Review</strong>
+                    <span>Singapore · Quarterly market report · 2026</span>
+                </header>
+                <div class="hdb-copy">
+                    <div class="hdb-kicker">
+                        Housing intelligence / Neighbourhood {index + 1:02} of {len(areas):02}
+                    </div>
+                    <h1>{escape(display_area)}</h1>
+                    <p class="hdb-deck">
+                        Explore rental trends and neighbourhood character across Singapore.
+                    </p>
+                    <p class="hdb-attribution">
+                        Photo: <a href="{escape(source_url, quote=True)}"
+                        target="_blank" rel="noopener noreferrer">
+                        Wikimedia Commons · image credits and licence</a>
+                    </p>
+                </div>
+                <div class="hdb-scroll">Next neighbourhood in 5 seconds</div>
+            </section>
+            """,
+            unsafe_allow_html=True,
+        )
+    st.session_state.neighborhood_index = (index + 1) % len(areas)
 
 
 def show_growth_table(data):
@@ -192,7 +519,7 @@ def main():
     towns = ["All towns"] + sorted(rent_data["town"].dropna().unique())
     flat_types = ["All flat types"] + sorted(rent_data["flat_type"].dropna().unique())
 
-    st.title("Singapore HDB Rental Market")
+    render_neighborhood_carousel()
 
     st.sidebar.markdown("## Dashboard filters")
     selected_town = st.sidebar.selectbox("Town", towns)
@@ -233,29 +560,27 @@ def main():
     median_rent = selected_end_rents["median_rent"].median()
     median_growth = growth_data["Growth (%)"].median()
 
-    st.subheader("Market overview")
-    st.caption(
-        f"Comparing: **{start_quarter}** to **{end_quarter}**"
-        f"Showing **{selected_town}** · **{selected_flat}**"
-    )
+    with st.container(key="overview-section"):
+        st.title("Singapore HDB Rental Market")
+        st.caption("01 / Market overview")
+        st.subheader("At a glance")
+        st.caption(
+            f"Comparing: **{start_quarter}** to **{end_quarter}** · "
+            f"Showing **{selected_town}** · **{selected_flat}**"
+        )
 
-    rent_column, growth_column, market_column, records_column = st.columns(4)
-    rent_column.metric(
-        f"Median rent: {end_quarter}",
-        "—" if pd.isna(median_rent) else f"S${median_rent:,.0f}",
-    )
-    growth_column.metric(
-        "Typical rent change",
-        "—" if pd.isna(median_growth) else f"{median_growth:+.2f}%",
-    )
-    market_column.metric("Markets compared", f"{len(growth_data):,}")
-    records_column.metric("Approved records", f"{len(filtered_records):,}")
+        rent_column, growth_column, market_column, records_column = st.columns(4)
+        rent_column.metric(
+            f"Median rent: {end_quarter}",
+            "—" if pd.isna(median_rent) else f"S${median_rent:,.0f}",
+        )
+        growth_column.metric(
+            "Typical rent change",
+            "—" if pd.isna(median_growth) else f"{median_growth:+.2f}%",
+        )
+        market_column.metric("Markets compared", f"{len(growth_data):,}")
+        records_column.metric("Approved records", f"{len(filtered_records):,}")
 
-    overview_tab, growth_tab, records_tab = st.tabs(
-        ["Overview", "Growth by market", "Transactions"]
-    )
-
-    with overview_tab:
         chart_column, movers_column = st.columns(2)
 
         with chart_column:
@@ -288,14 +613,16 @@ def main():
             else:
                 show_growth_table(growth_data.head(5))
 
-    with growth_tab:
+    with st.container(key="growth-section"):
+        st.caption("02 / Comparative analysis")
         st.subheader("Rental growth by town and flat type")
         if growth_data.empty:
             st.info("No matching rent data for this comparison.")
         else:
             show_growth_table(growth_data)
 
-    with records_tab:
+    with st.container(key="transactions-section"):
+        st.caption("03 / Underlying data")
         st.subheader("Approved rental transactions")
         months = sorted(
             filtered_records["rent_approval_date"].dropna().unique(),
