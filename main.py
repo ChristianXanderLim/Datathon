@@ -232,8 +232,9 @@ st.markdown(
 
     .st-key-overview-section,
     .st-key-growth-section,
-    .st-key-transactions-section {
-        min-height: 100vh;
+    .st-key-transactions-section,
+    .st-key-budget-amenities-section,
+    .st-key-amenity-section {
         margin: 0 -1rem 5rem;
         padding: clamp(2rem, 6vh, 5rem) clamp(1.25rem, 3vw, 3rem);
         border: 1px solid rgba(244, 241, 232, 0.13);
@@ -777,14 +778,22 @@ def main():
     folder = Path(__file__).resolve().parent
     sys.path.insert(0, str(folder / "aidens_stuff_python"))
     
-    from nearby_places import show_amenities
-    show_amenities(filtered_records, start_quarter, end_quarter)
+    with st.container(key="amenity-section"):
+        from nearby_places import show_amenities
+        show_amenities(filtered_records, start_quarter, end_quarter)
 
     with st.container(key="transactions-section"):
         st.subheader("Approved rental transactions")
         months = sorted(
             filtered_records["rent_approval_date"].dropna().unique(),
             reverse=True,
+        )
+        flattypes = sorted(
+            filtered_records["flat_type"].dropna().unique(),
+            reverse=True,
+        )
+        towntypes = sorted(
+            filtered_records["town"].dropna().unique(),
         )
         month_options = ["All months"] + months
         month_index = 0
@@ -801,7 +810,39 @@ def main():
             filtered_records = filtered_records[
                 filtered_records["rent_approval_date"] == selected_month
             ]
-            
+        
+        flat_options = ["All flat types"] + flattypes
+        flat_index = 0
+        if len(flattypes) > 0:
+            flat_index = 1
+
+        selected_type = st.selectbox(
+            "Flat type",
+            flat_options,
+            index=flat_index,
+            key="flat_type",
+        )
+        if selected_type != "All flat types":
+            filtered_records = filtered_records[
+                filtered_records["flat_type"] == selected_type
+            ]
+
+        town_options = ["All towns"] + towntypes
+        town_index = 0
+        if len(towntypes) > 0:
+            town_index = 1
+
+        selected_town = st.selectbox(
+            "Town",
+            town_options,
+            index=town_index,
+            key="town",
+        )
+        if selected_town != "All towns":
+            filtered_records = filtered_records[
+                filtered_records["town"] == selected_town
+            ]
+
         filtered_records = filtered_records.sort_values(
             "rent_approval_date", ascending=False
         )
@@ -821,7 +862,7 @@ def main():
         )
         st.dataframe(
             records_to_show,
-             hide_index=True,
+            hide_index=True,
             width="stretch",
             column_config={
                 "Monthly rent": st.column_config.NumberColumn(

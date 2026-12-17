@@ -1,4 +1,4 @@
-Challenges Faced: 
+COmpile our Challenges Faced: 
 
 1. Purifying data sources to gather more accurate and relevant data
 2. Maintaining focus on the task at hand
