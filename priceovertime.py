@@ -66,7 +66,7 @@ def growth(data, start, end):
     result = pd.DataFrame(
         growth_rows,
         columns=[
-            "Growth (%)",
+            "Growth",
             "Town",
             "Flat Type",
             "Old Rent",
@@ -74,4 +74,4 @@ def growth(data, start, end):
             "Increase",
         ],
     )
-    return result.sort_values("Growth (%)", ascending=False)
+    return result.sort_values("Growth", ascending=False)

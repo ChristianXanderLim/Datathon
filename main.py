@@ -336,7 +336,30 @@ st.markdown(
     [data-testid="stMarkdownContainer"] caption,
     [data-testid="stWidgetLabel"],
     [data-testid="stCaptionContainer"] {
-        color: rgba(238, 229, 200, 0.82) !important;
+        color: rgba(248, 245, 234, 0.92) !important;
+        font-size: 1rem;
+        line-height: 1.55;
+    }
+
+    [data-testid="stMarkdownContainer"] h2 {
+        font-size: clamp(1.5rem, 2vw, 2rem);
+        line-height: 1.25;
+        margin-bottom: 0.75rem;
+    }
+
+    [data-testid="stMetricLabel"] {
+        font-size: 0.95rem;
+        font-weight: 650;
+    }
+
+    [data-testid="stMetricValue"] {
+        font-size: clamp(1.65rem, 2.5vw, 2.25rem);
+    }
+
+    [data-testid="stTable"],
+    [data-testid="stDataFrame"] {
+        font-size: 1rem;
+        color: #f8f5ea;
     }
 
     [data-testid="stSelectbox"] > div,
@@ -344,6 +367,23 @@ st.markdown(
     [data-testid="stTextInput"] > div {
         background: rgba(238, 229, 200, 0.08);
         border-radius: 10px;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+    [data-testid="stSidebar"] [data-testid="stWidgetLabel"] {
+        color: rgba(248, 245, 234, 0.94) !important;
+        font-size: 1rem;
+    }
+
+    [data-testid="stSidebar"] input,
+    [data-testid="stSidebar"] [data-baseweb="select"] {
+        font-size: 1rem;
+    }
+
+    [data-testid="stCaptionContainer"],
+    .stCaption {
+        font-size: 0.95rem;
+        line-height: 1.5;
     }
     </style>
     """,
@@ -500,6 +540,94 @@ def filter_market(data, selected_town, selected_flat):
     return filtered_data
 
 
+def find_budget_matches(rent_data, rental_records, end_quarter, budget):
+    latest_rents = rent_data[
+        rent_data["quarter"] == end_quarter
+    ].dropna(subset=["median_rent"])
+
+    market_rows = []
+    mrt_counts = (
+        rental_records[["town", "mrt_count"]]
+        .drop_duplicates("town")
+        .set_index("town")["mrt_count"]
+        .to_dict()
+    )
+
+    for (town, flat_type), group in latest_rents.groupby(
+        ["town", "flat_type"], sort=True
+    ):
+        median_rent = group["median_rent"].median()
+        mrt_count = int(mrt_counts.get(town, 0))
+        record_count = int(
+            (
+                (rental_records["town"] == town)
+                & (rental_records["flat_type"] == flat_type)
+                & (rental_records["median_rent"] <= budget)
+            ).sum()
+        )
+
+        if median_rent <= budget:
+            market_rows.append({
+                "Town": town,
+                "Flat type": flat_type,
+                "Median rent": median_rent,
+                "Left over": budget - median_rent,
+                "MRT stations": mrt_count,
+                "Affordable records": record_count,
+            })
+
+    matches = pd.DataFrame(
+        market_rows,
+        columns=[
+            "Town",
+            "Flat type",
+            "Median rent",
+            "Left over",
+            "MRT stations",
+            "Affordable records",
+        ],
+    )
+    if matches.empty:
+        return matches
+    return matches.sort_values(
+        ["Median rent", "MRT stations"],
+        ascending=[True, False],
+    ).reset_index(drop=True)
+
+
+def show_budget_matches(matches, budget):
+    if matches.empty:
+        st.info(
+            f"No town and flat-type combination is within the "
+            f"${budget:,.0f} monthly budget."
+        )
+        return
+
+    st.caption(
+        f"{len(matches):,} combinations fit the budget "
+        "using the latest published median rents."
+    )
+    st.dataframe(
+        matches,
+        hide_index=True,
+        width="stretch",
+        column_config={
+            "Median rent": st.column_config.NumberColumn(
+                "Median rent", format="$%.0f"
+            ),
+            "Left over": st.column_config.NumberColumn(
+                "Left over", format="$%.0f"
+            ),
+            "MRT stations": st.column_config.NumberColumn(
+                "MRT stations", format="%d"
+            ),
+            "Affordable records": st.column_config.NumberColumn(
+                "Affordable records", format="%d"
+            ),
+        },
+    )
+
+
 def main():
     rent_data, rental_records = load_data()
     quarters = sorted(rent_data["quarter"].dropna().unique())
@@ -511,7 +639,13 @@ def main():
     st.sidebar.markdown("## Dashboard filters")
     selected_town = st.sidebar.selectbox("Town", towns)
     selected_flat = st.sidebar.selectbox("Flat type", flat_types)
-
+    budget = st.sidebar.number_input(
+        "Monthly budget (S$)",
+        min_value=0,
+        max_value=20000,
+        value=3200,
+        step=100,
+    )
     default_start = len(quarters) - 5
     if default_start < 0:
         default_start = 0
@@ -597,6 +731,38 @@ def main():
                 st.info("Not available.")
             else:
                 show_growth_table(growth_data.head(5))
+
+    with st.container(key="budget-amenities-section"):
+        st.subheader("Budget + amenities")
+        st.caption(
+            f"Finds combinations within S${budget:,.0f} a month using "
+            f"{end_quarter} median rents."
+        )
+
+        budget_matches = find_budget_matches(
+            filtered_rents,
+            filtered_records,
+            end_quarter,
+            float(budget),
+        )
+        show_budget_matches(budget_matches, float(budget))
+
+        if not budget_matches.empty:
+            best_match = budget_matches.iloc[0]
+            best_column, left_column, mrt_column = st.columns(3)
+            best_column.metric(
+                "Lowest median",
+                f"${best_match['Median rent']:,.0f}",
+                f"{best_match['Town']} · {best_match['Flat type']}",
+            )
+            left_column.metric(
+                "Most left over",
+                f"${budget_matches['Left over'].max():,.0f}",
+            )
+            mrt_column.metric(
+                "Most MRT stations",
+                f"{int(budget_matches['MRT stations'].max())}",
+            )
 
     with st.container(key="growth-section"):
         st.subheader("Rental growth by town and flat type")
