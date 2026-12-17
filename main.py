@@ -384,10 +384,7 @@ NEIGHBORHOOD_IMAGES = {
     "BISHAN": "Bishan HDB apartment block 501.jpg",
     "BUKIT BATOK": "Little Guilin.jpg",
     "BUKIT MERAH": "Singapore Harbourfront 2010.JPG",
-    "BUKIT PANJANG": (
-        "Junction of Bukit Panjang Road and Bukit Panjang Ring Road near "
-        "Bukit Panjang Plaza, Singapore - 20130223.jpg"
-    ),
+    "BUKIT PANJANG": "Bukit Panjang Park.jpg",
     "BUKIT TIMAH": "国家初级学院.JPG",
     "CENTRAL": "Marina Bay Singapore-3499.jpg",
     "CHOA CHU KANG": "Choa Chu Kang, Singapore - 1996.jpg",
@@ -452,24 +449,14 @@ def render_neighborhood_carousel():
             <section class="hdb-report" aria-label="{escape(display_area)} neighbourhood report"
                      style="--hero-image: url(&quot;{escape(image_url, quote=True)}&quot;)">
                 <header class="hdb-header">
-                    <strong>Urban Housing Review</strong>
-                    <span>Singapore · Quarterly market report · 2026</span>
+                    <h1>Rentalytics</h1>
                 </header>
                 <div class="hdb-copy">
-                    <div class="hdb-kicker">
-                        Housing intelligence / Neighbourhood {index + 1:02} of {len(areas):02}
-                    </div>
                     <h1>{escape(display_area)}</h1>
                     <p class="hdb-deck">
-                        Explore rental trends and neighbourhood character across Singapore.
-                    </p>
-                    <p class="hdb-attribution">
-                        Photo: <a href="{escape(source_url, quote=True)}"
-                        target="_blank" rel="noopener noreferrer">
-                        Wikimedia Commons · image credits and licence</a>
+                        View HDB prices and new trends
                     </p>
                 </div>
-                <div class="hdb-scroll">Next neighbourhood in 5 seconds</div>
             </section>
             """,
             unsafe_allow_html=True,
@@ -483,15 +470,15 @@ def show_growth_table(data):
         hide_index=True,
         width="stretch",
         column_config={
-            "Growth (%)": st.column_config.NumberColumn("Growth", format="%.2f%%"),
+            "Growth": st.column_config.NumberColumn("Growth", format="%.2f%%"),
             "Old Rent": st.column_config.NumberColumn(
-                "Starting rent", format="S$%.0f"
+                "Starting rent", format="$%.0f"
             ),
             "New Rent": st.column_config.NumberColumn(
-                "Ending rent", format="S$%.0f"
+                "Ending rent", format="$%.0f"
             ),
             "Increase": st.column_config.NumberColumn(
-                "Change", format="S$%.0f"
+                "Change", format="$%.0f"
             ),
         },
     )
@@ -558,12 +545,10 @@ def main():
     )
 
     median_rent = selected_end_rents["median_rent"].median()
-    median_growth = growth_data["Growth (%)"].median()
+    median_growth = growth_data["Growth"].median()
 
     with st.container(key="overview-section"):
         st.title("Singapore HDB Rental Market")
-        st.caption("01 / Market overview")
-        st.subheader("At a glance")
         st.caption(
             f"Comparing: **{start_quarter}** to **{end_quarter}** · "
             f"Showing **{selected_town}** · **{selected_flat}**"
@@ -572,7 +557,7 @@ def main():
         rent_column, growth_column, market_column, records_column = st.columns(4)
         rent_column.metric(
             f"Median rent: {end_quarter}",
-            "—" if pd.isna(median_rent) else f"S${median_rent:,.0f}",
+            "—" if pd.isna(median_rent) else f"${median_rent:,.0f}",
         )
         growth_column.metric(
             "Typical rent change",
@@ -602,7 +587,7 @@ def main():
                     x="quarter",
                     y="median_rent",
                     height=350,
-                    y_label="Monthly rent (S$)",
+                    y_label="Monthly rent",
                 )
 
         with movers_column:
@@ -614,15 +599,13 @@ def main():
                 show_growth_table(growth_data.head(5))
 
     with st.container(key="growth-section"):
-        st.caption("02 / Comparative analysis")
         st.subheader("Rental growth by town and flat type")
         if growth_data.empty:
-            st.info("No matching rent data for this comparison.")
+            st.info("Not available.")
         else:
             show_growth_table(growth_data)
 
     with st.container(key="transactions-section"):
-        st.caption("03 / Underlying data")
         st.subheader("Approved rental transactions")
         months = sorted(
             filtered_records["rent_approval_date"].dropna().unique(),
@@ -667,7 +650,7 @@ def main():
             width="stretch",
             column_config={
                 "Monthly rent": st.column_config.NumberColumn(
-                    "Monthly rent", format="S$%.0f"
+                    "Monthly rent", format="$%.0f"
                 ),
                 "MRT stations": st.column_config.NumberColumn(
                     "MRT stations", format="%d"
