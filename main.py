@@ -1,6 +1,6 @@
 from html import escape
 from urllib.parse import quote
-
+#import
 import pandas as pd
 import streamlit as st
 
@@ -11,11 +11,11 @@ import setup
 
 
 st.set_page_config(
-    page_title="Rentalytics",
+    page_title="Rentalytics",#lol is this a real domain
     layout="wide",
     initial_sidebar_state="expanded",
 )
-
+#page color design
 st.markdown(
     """
     <style>
@@ -29,7 +29,7 @@ st.markdown(
     body,
     [data-testid="stApp"],
     [data-testid="stAppViewContainer"],
-    [data-testid="stMain"] {
+      [data-testid="stMain"] {
         background: linear-gradient(
             180deg,
             #f2f0e8 0%,
@@ -37,7 +37,7 @@ st.markdown(
             #aaa9a3 38%,
             #555552 62%,
             #1b1b1a 82%,
-            var(--immersive-black) 100%
+             var(--immersive-black) 100%
         ) fixed !important;
     }
 
@@ -53,7 +53,7 @@ st.markdown(
             var(--hero-image);
         background-position: center 58%;
         background-size: cover;
-        box-shadow: 0 24px 70px rgba(7, 9, 7, 0.28);
+                 box-shadow: 0 24px 70px rgba(7, 9, 7, 0.28);
         isolation: isolate;
     }
 
@@ -75,8 +75,8 @@ st.markdown(
 
     .hdb-report::before {
         content: "";
-        position: absolute;
-        inset: 0;
+                 position: absolute;
+             inset: 0;
         z-index: -1;
         background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.05) 62%, rgba(0, 0, 0, 0.30) 100%);
     }
@@ -84,20 +84,20 @@ st.markdown(
     .hdb-report::after {
         content: "";
         position: absolute;
-        left: -5%;
-        right: -5%;
+             left: -5%;
+         right: -5%;
         bottom: -1px;
-        height: 18%;
+                 height: 18%;
         z-index: 0;
-        background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.48));
+             background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.48));
         pointer-events: none;
     }
 
     .hdb-header {
         position: absolute;
-        top: 2rem;
-        left: 4vw;
-        right: 4vw;
+            top: 2rem;
+                 left: 4vw;
+                     right: 4vw;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -127,9 +127,9 @@ st.markdown(
     }
 
     .hdb-kicker {
-        margin-bottom: 1.1rem;
-        color: #e5e1d5;
-        font-size: 0.78rem;
+         margin-bottom: 1.1rem;
+            color: #e5e1d5;
+            font-size: 0.78rem;
         font-weight: 700;
         letter-spacing: 0.22em;
         text-transform: uppercase;
@@ -387,9 +387,10 @@ st.markdown(
     }
     </style>
     """,
+    # end of style
     unsafe_allow_html=True,
 )
-
+#end of design
 
 @st.cache_data
 def load_data():
@@ -417,7 +418,7 @@ def load_data():
 
     return rent_data, rental_records
 
-
+#wiki images
 NEIGHBORHOOD_IMAGES = {
     "ANG MO KIO": "Ang Mo Kio Avenue 8.jpg",
     "BEDOK": "North-eastern shore of Bedok Reservoir.jpg",
@@ -447,7 +448,7 @@ NEIGHBORHOOD_IMAGES = {
     "WOODLANDS": "TE2 Woodlands MRT Exit 6 20201118 121225.jpg",
     "YISHUN": "KhatibHDB.JPG",
 }
-
+#end of wiki images
 
 @st.fragment(run_every="5s")
 def render_neighborhood_carousel():
@@ -503,7 +504,7 @@ def render_neighborhood_carousel():
         )
     st.session_state.neighborhood_index = (index + 1) % len(areas)
 
-
+#growthchart
 def show_growth_table(data):
     st.dataframe(
         data,
@@ -522,19 +523,18 @@ def show_growth_table(data):
             ),
         },
     )
-
-
+#end of growthchars
+#cocofanto search reference
 def filter_market(data, selected_town, selected_flat):
     filtered_data = data.copy()
-
     if selected_town != "All towns":
         filtered_data = filtered_data[
             filtered_data["town"] == selected_town
         ]
 
-    if selected_flat != "All flat types":
-        filtered_data = filtered_data[
-            filtered_data["flat_type"] == selected_flat
+        if selected_flat != "All flat types":
+            filtered_data = filtered_data[
+             filtered_data["flat_type"] == selected_flat
         ]
 
     return filtered_data
@@ -542,7 +542,7 @@ def filter_market(data, selected_town, selected_flat):
 
 def find_budget_matches(rent_data, rental_records, end_quarter, budget):
     latest_rents = rent_data[
-        rent_data["quarter"] == end_quarter
+            rent_data["quarter"] == end_quarter
     ].dropna(subset=["median_rent"])
 
     market_rows = []
@@ -552,6 +552,7 @@ def find_budget_matches(rent_data, rental_records, end_quarter, budget):
         .set_index("town")["mrt_count"]
         .to_dict()
     )
+    
 
     for (town, flat_type), group in latest_rents.groupby(
         ["town", "flat_type"], sort=True
@@ -565,7 +566,7 @@ def find_budget_matches(rent_data, rental_records, end_quarter, budget):
                 & (rental_records["median_rent"] <= budget)
             ).sum()
         )
-
+#if staten=mers
         if median_rent <= budget:
             market_rows.append({
                 "Town": town,
@@ -594,7 +595,7 @@ def find_budget_matches(rent_data, rental_records, end_quarter, budget):
         ascending=[True, False],
     ).reset_index(drop=True)
 
-
+#budget matche buttons
 def show_budget_matches(matches, budget):
     if matches.empty:
         st.info(
@@ -626,16 +627,16 @@ def show_budget_matches(matches, budget):
             ),
         },
     )
-
+# end of budget matches
 
 def main():
     rent_data, rental_records = load_data()
     quarters = sorted(rent_data["quarter"].dropna().unique())
     towns = ["All towns"] + sorted(rent_data["town"].dropna().unique())
     flat_types = ["All flat types"] + sorted(rent_data["flat_type"].dropna().unique())
-
+#neighbourhood pictuews
     render_neighborhood_carousel()
-
+#comparison chart
     st.sidebar.markdown("## Dashboard filters")
     selected_town = st.sidebar.selectbox("Town", towns)
     selected_flat = st.sidebar.selectbox("Flat type", flat_types)
@@ -673,11 +674,11 @@ def main():
     ]
 
     filtered_records = filter_market(
-        rental_records,
+                rental_records,
         selected_town,
         selected_flat,
     )
-
+    #growth & rent comparison
     median_rent = selected_end_rents["median_rent"].median()
     median_growth = growth_data["Growth"].median()
 
@@ -770,6 +771,14 @@ def main():
             st.info("Not available.")
         else:
             show_growth_table(growth_data)
+    import sys
+    from pathlib import Path
+    
+    folder = Path(__file__).resolve().parent
+    sys.path.insert(0, str(folder / "aidens_stuff_python"))
+    
+    from nearby_places import show_amenities
+    show_amenities(filtered_records, start_quarter, end_quarter)
 
     with st.container(key="transactions-section"):
         st.subheader("Approved rental transactions")
@@ -792,7 +801,7 @@ def main():
             filtered_records = filtered_records[
                 filtered_records["rent_approval_date"] == selected_month
             ]
-
+            
         filtered_records = filtered_records.sort_values(
             "rent_approval_date", ascending=False
         )
@@ -812,7 +821,7 @@ def main():
         )
         st.dataframe(
             records_to_show,
-            hide_index=True,
+             hide_index=True,
             width="stretch",
             column_config={
                 "Monthly rent": st.column_config.NumberColumn(
@@ -827,3 +836,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+#end of main.py

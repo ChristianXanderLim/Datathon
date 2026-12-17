@@ -13,14 +13,14 @@ def get_data(file_versions):
     rent, cols = nearby(rent, notes)
     return rent, median, mrt, cols, notes
 
-# reload if a csv changes
+#  reload    if a csv changes
 versions = []
-for file in sorted(data.glob("*")):
+for  file in sorted(data.glob("*")):
     if file.suffix.lower() in [".csv", ".geojson"]:
         versions.append((file.name, file.stat().st_mtime_ns))
 
 try:
-    rent, median, mrt, cols, notes = get_data(versions)
+    rent, median, mrt, cols,  notes = get_data(versions)
 except (OSError, ValueError, KeyError) as error:
     st.error(str(error))
     st.stop()
@@ -52,7 +52,7 @@ with st.sidebar:
 
     coverage = []
     for col in cols:
-        cnt = rent[col].count()
+        cnt  = rent[col].count()
         coverage.append({"Measure":col, "Matched":cnt, "Unmatched":len(rent)-cnt})
 
     rent["MRT"] = rent["town"].map(stations(mrt, end))

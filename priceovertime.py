@@ -26,7 +26,7 @@ def drawgraph(data, town, flattype):
     st.pyplot(fig)
 
     # 
-
+#growth
 def growth(data, start, end):
     data = data.copy()
     data["median_rent"] = pd.to_numeric(data["median_rent"], errors="coerce")
@@ -75,3 +75,4 @@ def growth(data, start, end):
         ],
     )
     return result.sort_values("Growth", ascending=False)
+    #end growth

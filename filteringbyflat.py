@@ -14,4 +14,6 @@ def filtering_by_flat(data):
     data = data[data["flat_type"] == flat]
   st.dataframe(data)
   return data
+#end of filtering by flats
+
 

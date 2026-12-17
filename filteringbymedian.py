@@ -29,5 +29,6 @@ def filter(data):
     
     st.dataframe(data)
     return data
+#end of median filtering
 
 
